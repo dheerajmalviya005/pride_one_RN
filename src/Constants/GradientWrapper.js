@@ -6,7 +6,7 @@ const GradientWrapper = ({ children }) => {
   return (
     <LinearGradient
       colors={["#FFEDED", "#FFFFFF"]}
-      locations={[0, 0.3]}
+      locations={[0, 0.1]}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
       style={styles.gradient}

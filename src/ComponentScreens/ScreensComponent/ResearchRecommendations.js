@@ -73,7 +73,7 @@ const RecommendationsScreen = () => {
         <GradientWrapper>
 
             <SafeAreaView style={styles.container}>
-                <Header title="Recommendations" />
+                <Header />
                 {renderTabs()}
 
                 {selectedTab === 'research' && <ResearchList data={recommendations} />}

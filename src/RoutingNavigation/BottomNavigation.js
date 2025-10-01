@@ -10,12 +10,13 @@ import Svg, { Path } from 'react-native-svg';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import ResearchRecommendation from '../ComponentScreens/ScreensComponent/ResearchRecommendations'
-import NewHubScreen from '../ComponentScreens/ScreensComponent/NewHubScreen'
+import Markets from '../ComponentScreens/ScreensComponent/Markets'
 import PanCardKYC1 from '../ComponentScreens/ScreensComponent/PanCardKYCScreen/PanCardKYC1'
 // import AbouteUs from '../ComponentScreens/Aboute&TermCondition&Investor/AbouteUs'
 // import TermCondition from '../ComponentScreens/Aboute&TermCondition&Investor/Terms&Conditions'
 // import InvestorCharter from '../ComponentScreens/Aboute&TermCondition&Investor/InvestorCharter'
 import Payment from '../ComponentScreens/ScreensComponent/PaymentComponent/Payment1'
+import Search from '../ComponentScreens/ScreensComponent/SearchScreen'
 const { width } = Dimensions.get('window');
 const height = 70;
 const centerRadius = 35;
@@ -137,8 +138,8 @@ export default function App() {
             screenOptions={{ headerShown: false }}
         >
             <Tab.Screen name="Home" component={ResearchRecommendation} />
-            <Tab.Screen name="Market" component={NewHubScreen} />
-            <Tab.Screen name="Search" component={() => <Screen title="Search" />} />
+            <Tab.Screen name="Market" component={Markets} />
+            <Tab.Screen name="Search" component={Search} />
             <Tab.Screen name="Portfolio" component={PanCardKYC1} />
             {/* <Tab.Screen name="Profile" component={AbouteUs} /> */}
             {/* <Tab.Screen name="Profile" component={TermCondition} /> */}
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
     },
     bottomBarWrapper: {
         position: 'absolute',
-        bottom: 0,
+        bottom: -10,
         width: width,
         height: height + 40,
         alignItems: 'center',

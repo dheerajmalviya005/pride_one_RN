@@ -1,9 +1,13 @@
 import { View, Text } from 'react-native'
 import React from 'react'
 import AppNavigation from './src/RoutingNavigation/AppNavigation'
+import { MenuProvider } from './src/RoutingNavigation/MenuDrawerComponents/MenuController';
 const App = () => {
-  return ( 
-    <AppNavigation/>
+  return (
+    <MenuProvider>
+      <AppNavigation />
+    </MenuProvider>
+
   )
 }
 
