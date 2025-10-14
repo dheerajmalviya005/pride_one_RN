@@ -126,14 +126,12 @@ export const MenuProvider = ({ children }) => {
                         );
                     })}
 
-                    {/* --------- DELETE ITEM --------- */}
                     {lastItem && (
                         <Pressable
                             onPress={() => {
-                                // delete par direct modal
                                 setActiveKey(lastItem.key);
                                 close();
-                                setTimeout(() => setShowDelete(true), 120); // sheet band hone ke baad modal
+                                setTimeout(() => setShowDelete(true), 120);
                             }}
                             style={styles.row}
                         >
@@ -193,14 +191,10 @@ const styles = StyleSheet.create({
     },
     header: {
         backgroundColor: COLORS.brand,
-        paddingHorizontal: scale(25),
-        paddingTop: verticalScale(22),
-        paddingBottom: verticalScale(16),
         flexDirection: "row",
         alignItems: "center",
-        gap: scale(12),
-        borderTopRightRadius: 10
-
+        borderTopRightRadius: 10,
+        gap: 10,
     },
     avatar: {
         width: scale(39), height: scale(39), borderRadius: scale(20),

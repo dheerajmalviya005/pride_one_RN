@@ -17,7 +17,7 @@ import Icon from "react-native-vector-icons/Feather";
 import CustomTextInput from "../Constants/CustomTextInput";
 import CustomButton from "../Constants/CustomButton";
 import Colors from "../Constants/ColorConstants";
-import LogoIcon from "../AssetsComponent/Frame 1000004256.png";
+import LogoIcon from "../AssetsComponent/Frame (4).png";
 import GradientWrapper from "../Constants/GradientWrapper";
 
 const CreateNewAccount = ({ navigation }) => {
@@ -61,7 +61,6 @@ const CreateNewAccount = ({ navigation }) => {
                         />
                     </View>
 
-                    <Text style={styles.title}>Sign In</Text>
 
                     <CustomTextInput
                         label="Name"

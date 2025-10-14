@@ -15,7 +15,7 @@ import DropDownPicker from 'react-native-dropdown-picker';
 import Icon from 'react-native-vector-icons/Feather';
 import CustomButton from '../Constants/CustomButton'
 import Colors from '../Constants/ColorConstants'
-import LogoIcon from '../AssetsComponent/Frame 1000004256.png'
+import LogoIcon from '../AssetsComponent/Frame (5).png'
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import GradientWrapper from '../Constants/GradientWrapper';
 const SignInScreen = ({ navigation }) => {
@@ -49,7 +49,6 @@ const SignInScreen = ({ navigation }) => {
                             resizeMode="contain"
                         />
                     </View>
-                    <Text style={styles.title}>Sign In</Text>
                     {/* <CustomTextInput
                         label="Name"
                         placeholder="Enter your name..."
@@ -169,7 +168,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         marginTop: verticalScale(40),
-
+        marginBottom: verticalScale(20),
     },
     title: {
         fontSize: scale(30),

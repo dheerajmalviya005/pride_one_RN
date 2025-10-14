@@ -14,6 +14,8 @@ import IconSvg9 from "../../AssetsComponent/SVGIcons/Real Estate Investment_-Eur
 import IconSvg10 from "../../AssetsComponent/SVGIcons/Recurring Deposit-Rupee (1).svg";
 import IconSvg11 from "../../AssetsComponent/SVGIcons/Recurring Deposit-Rupee.svg";
 import IconSvg12 from '../../AssetsComponent/SVGIcons/filter_svgrepo.com.svg'
+import IconSvg13 from "../../AssetsComponent/SVGIcons/Recurring Deposit-Rupee.svg";
+import IconSvg14 from '../../AssetsComponent/SVGIcons/filter_svgrepo.com.svg'
 
 const makeIcon =
   (Asset) =>
@@ -31,7 +33,8 @@ const makeIcon =
 
 export const IconMenu = makeIcon(IconSvg);
 export const Filter = makeIcon(IconSvg12);
-
+export const IconMenu1 = makeIcon(IconSvg14);
+export const Filter1 = makeIcon(IconSvg13);
 export const IconIPO = makeIcon(IconSvg8);            
 export const IconCorpActions = makeIcon(IconSvg5);    
 export const IconCalendar = makeIcon(IconSvg6);      

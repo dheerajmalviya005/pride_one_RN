@@ -1,13 +1,18 @@
-import React, { useMemo, useState, useCallback } from "react";
+import React, { useMemo, useState, useCallback, useRef, useEffect } from "react";
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView, SafeAreaView,
+  View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView, Platform, PermissionsAndroid, Alert
 } from "react-native";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import { CandlestickChart } from "react-native-wagmi-charts";
 import Feather from "react-native-vector-icons/Feather";
+import Ionicons from "react-native-vector-icons/Ionicons";
+import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import Haptics from "react-native-haptic-feedback";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS } from "react-native-reanimated";
+import ViewShot from "react-native-view-shot";
+import CameraRoll from "@react-native-camera-roll/camera-roll";
+import { useToast } from '../../../../Constants/ToastProvider'
 
 const COLORS = {
   bg: "#FFFFFF",
@@ -39,48 +44,41 @@ const makeSampleCandles = (n = 60) => {
   return arr;
 };
 
-// (Fixed) dummy maker example (if you need it later)
-const now = Date.now();
-const STEP = 60 * 1000;
-const RAW = [
-  { o: 9460, h: 9490, l: 9435, c: 9475 },
-  { o: 9475, h: 9485, l: 9440, c: 9450 },
-  { o: 9450, h: 9460, l: 9415, c: 9420 },
-  { o: 9420, h: 9445, l: 9400, c: 9440 },
-  { o: 9440, h: 9468, l: 9430, c: 9460 },
-  { o: 9460, h: 9495, l: 9445, c: 9482 },
-  { o: 9482, h: 9500, l: 9470, c: 9491 },
-  { o: 9491, h: 9502, l: 9465, c: 9469 },
-  { o: 9469, h: 9478, l: 9438, c: 9444 },
-  { o: 9444, h: 9452, l: 9412, c: 9426 },
-  { o: 9426, h: 9458, l: 9419, c: 9450 },
-  { o: 9450, h: 9470, l: 9436, c: 9441 },
-  { o: 9441, h: 9462, l: 9422, c: 9430 },
-  { o: 9430, h: 9445, l: 9405, c: 9411 },
-  { o: 9411, h: 9432, l: 9398, c: 9424 },
-];
-const DUMMY_CANDLES = RAW.map((k, i, a) => ({
-  timestamp: now - (a.length * STEP) + i * STEP,
-  open: k.o, high: k.h, low: k.l, close: k.c,
-}));
-
 const tabs = ["NIFTY 50", "NIFTY BANK", "SENSEX"];
 
-export default function SnapTrade() {
+const DESIRED_CANDLE_PX = 10;
+
+const Divider = () => <View style={styles.divider} />;
+
+const Hit = { top: 6, bottom: 6, left: 6, right: 6 };
+
+export default function SnapTrade({
+  timeframe = "1m",
+  preset = "Default",
+  onTimeframePress,
+  onCandlesPress,
+  onFxPress,
+  onGridPress,
+  onUndo,
+  onRedo,
+  onPresetPress,
+  onSettings,
+  onCamera,
+}) {
   const [activeTab, setActiveTab] = useState("NIFTY 50");
-
-  // full series
   const [fullData, setFullData] = useState(() => makeSampleCandles(200));
+  const shotRef = useRef(null);
+  const { showToast } = useToast();
 
-  // window controls
-  const MIN_SIZE = 20;
+  const MIN_SIZE = 10;
   const MAX_SIZE = Math.max(40, fullData.length);
-  const [viewSize, setViewSize] = useState(70);
-  const [viewStart, setViewStart] = useState(() =>
-    Math.max(fullData.length - 70, 0)
-  ); // start near the end (latest on right)
 
-  // derive visible slice (this feeds the chart)
+  const INITIAL_WINDOW = 20;
+  const [viewSize, setViewSize] = useState(INITIAL_WINDOW);
+  const [viewStart, setViewStart] = useState(() =>
+    Math.max(fullData.length - INITIAL_WINDOW, 0)
+  );
+
   const visibleData = useMemo(() => {
     const start = Math.max(0, Math.min(viewStart, Math.max(fullData.length - 1, 0)));
     const end = Math.min(start + viewSize, fullData.length);
@@ -93,7 +91,6 @@ export default function SnapTrade() {
   const change = last && first ? price - first.close : 0;
   const changeClr = change >= 0 ? COLORS.up : COLORS.down;
 
-  // y-axis domain & ticks based on visible window
   const mm = useMemo(() => {
     if (!visibleData.length) {
       return { minY: 0, maxY: 1, ticks: [1, 0.8, 0.6, 0.4, 0.2, 0] };
@@ -107,24 +104,41 @@ export default function SnapTrade() {
     return { minY: min, maxY: max, ticks };
   }, [visibleData]);
 
-  // layout width for pan scale
   const [chartWidth, setChartWidth] = useState(0);
   const onChartLayout = (e) => setChartWidth(e.nativeEvent.layout.width);
 
-  // small util usable from worklet
+  const clampJS = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const clampW = (v, lo, hi) => {
     "worklet";
     return Math.max(lo, Math.min(hi, v));
   };
 
-  // PAN: move the window left/right
+  const atRightEdge = useMemo(() => {
+    return viewStart >= Math.max(fullData.length - viewSize, 0);
+  }, [viewStart, viewSize, fullData.length]);
+
+  const didSetInitial = useRef(false);
+  useEffect(() => {
+    if (!chartWidth || didSetInitial.current) return;
+    const maxAllowed = Math.min(MAX_SIZE, fullData.length);
+    const desired = clampJS(Math.round(chartWidth / DESIRED_CANDLE_PX), MIN_SIZE, maxAllowed);
+    setViewSize(desired);
+    setViewStart(Math.max(fullData.length - desired, 0));
+    didSetInitial.current = true;
+  }, [chartWidth, fullData.length]);
+
+  useEffect(() => {
+    if (atRightEdge) {
+      const nextStart = Math.max(fullData.length - viewSize, 0);
+      if (nextStart !== viewStart) setViewStart(nextStart);
+    }
+  }, [fullData.length]);
+
+
   const pan = Gesture.Pan().onChange((e) => {
     if (!chartWidth || visibleData.length === 0) return;
-    const pxPerCandle = chartWidth / viewSize;
+    const pxPerCandle = chartWidth / Math.max(viewSize, 1);
     const deltaCandles = e.changeX / pxPerCandle;
-
-    // NOTE: If direction feels inverted, flip the sign:
-    // const nextStart = clampW(Math.round(viewStart + deltaCandles), 0, Math.max(fullData.length - viewSize, 0));
     const nextStart = clampW(
       Math.round(viewStart - deltaCandles),
       0,
@@ -133,7 +147,6 @@ export default function SnapTrade() {
     runOnJS(setViewStart)(nextStart);
   });
 
-  // PINCH: zoom around the center (same visual center)
   const pinch = Gesture.Pinch().onChange((e) => {
     const scaledSize = Math.round(viewSize / e.scale);
     const nextSize = clampW(
@@ -150,7 +163,38 @@ export default function SnapTrade() {
     }
   });
 
-  const gestures = Gesture.Simultaneous(pan, pinch);
+  const doubleTap = Gesture.Tap()
+    .numberOfTaps(2)
+    .onEnd(() => {
+      const next = clampJS(Math.round(viewSize * 0.85), MIN_SIZE, Math.min(MAX_SIZE, fullData.length));
+      if (next !== viewSize) {
+        const center = viewStart + viewSize / 2;
+        let nextStart = Math.round(center - next / 2);
+        nextStart = clampJS(nextStart, 0, Math.max(fullData.length - next, 0));
+        runOnJS(setViewSize)(next);
+        runOnJS(setViewStart)(nextStart);
+      }
+    });
+
+  const gestures = Gesture.Simultaneous(pan, pinch, doubleTap);
+
+  const zoomStartRef = useRef({ startSize: viewSize });
+  const axisZoom = Gesture.Pan()
+    .onBegin(() => {
+      zoomStartRef.current = { startSize: viewSize };
+    })
+    .onChange((e) => {
+      const factor = 1 + (e.translationY * 0.005);
+      let next = Math.round(zoomStartRef.current.startSize * factor);
+      next = clampW(next, MIN_SIZE, Math.min(MAX_SIZE, fullData.length));
+      if (next !== viewSize) {
+        const center = viewStart + viewSize / 2;
+        let nextStart = Math.round(center - next / 2);
+        nextStart = clampW(nextStart, 0, Math.max(fullData.length - next, 0));
+        runOnJS(setViewSize)(next);
+        runOnJS(setViewStart)(nextStart);
+      }
+    });
 
   const formatPriceWorklet = useCallback((val) => {
     "worklet";
@@ -164,43 +208,142 @@ export default function SnapTrade() {
   const onTab = (t) => {
     Haptics.trigger("impactLight");
     setActiveTab(t);
-    // load/replace series per tab; keeping same length so zoom/pan UX stays consistent
     const fresh = makeSampleCandles(200);
     setFullData(fresh);
-    // reset window to latest
-    setViewSize(70);
-    setViewStart(Math.max(fresh.length - 70, 0));
+
+    if (chartWidth) {
+      const maxAllowed = Math.min(MAX_SIZE, fresh.length);
+      const desired = clampJS(Math.round(chartWidth / DESIRED_CANDLE_PX), MIN_SIZE, maxAllowed);
+      setViewSize(desired);
+      setViewStart(Math.max(fresh.length - desired, 0));
+    } else {
+      setViewSize(INITIAL_WINDOW);
+      setViewStart(Math.max(fresh.length - INITIAL_WINDOW, 0));
+    }
+  };
+
+
+  const requestAndroidPermission = async () => {
+    if (Platform.OS !== "android") return true;
+
+    if (Platform.Version >= 33) {
+      const granted = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES
+      );
+      return granted === PermissionsAndroid.RESULTS.GRANTED;
+    }
+
+    const granted = await PermissionsAndroid.request(
+      PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE
+    );
+    return granted === PermissionsAndroid.RESULTS.GRANTED;
+  };
+
+  const captureAndSave = async () => {
+    try {
+      Haptics.trigger("impactMedium");
+
+      const ok = await requestAndroidPermission();
+      if (!ok) {
+        showToast({
+          type: "warn",
+          title: "Permission required",
+          message: "Storage/Photos permission is needed to save screenshots.",
+          duration: 3500,
+        });
+        return;
+      }
+
+      const uri = await shotRef.current.capture?.();
+      if (!uri) throw new Error("Capture failed");
+
+      await CameraRoll.save(uri, { type: "photo", album: "SnapTrade" });
+
+      showToast({
+        type: "success",
+        title: "Saved",
+        message: "Chart screenshot saved to your Photos.",
+        duration: 3000,
+      });
+    } catch (err) {
+      console.warn("capture save error:", err);
+      showToast({
+        type: "error",
+        title: "Error",
+        message: "Unable to save screenshot. Please try again.",
+        duration: 4000,
+      });
+    }
   };
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.root}>
-        {/* Toolbar */}
-        <View style={styles.toolbar}>
-          <View style={styles.leftTools}>
-            <Text style={styles.title}>{activeTab}</Text>
-            <Text style={styles.price}>
-              {Number(price ?? 0).toFixed(2)}{" "}
-              <Text style={[styles.delta, { color: changeClr }]}>
-                {change >= 0 ? "▲" : "▼"} {Math.abs(Number(change ?? 0)).toFixed(1)}
-              </Text>
-            </Text>
-          </View>
+      <View style={styles.root}
+        ref={shotRef}
+        options={{ format: "png", quality: 1 }}
+      >
+        <View style={styles.wrap}>
+          <TouchableOpacity hitSlop={Hit} onPress={onTimeframePress}>
+            <Text style={styles.timeTxt}>{timeframe}</Text>
+          </TouchableOpacity>
 
-          <View style={styles.rightTools}>
-            <Chip text={`${viewSize}c`} />
-            <Feather name="bar-chart-2" size={moderateScale(18)} color={COLORS.text} style={styles.icon} />
-            <Text style={styles.fx}>FX</Text>
-            <Feather name="rotate-cw" size={moderateScale(18)} color={COLORS.text} style={styles.icon} />
-            <Feather name="sliders" size={moderateScale(18)} color={COLORS.text} style={styles.icon} />
-            <Feather name="settings" size={moderateScale(18)} color={COLORS.text} style={styles.icon} />
-          </View>
+          <Divider />
+
+          <TouchableOpacity hitSlop={Hit} onPress={onCandlesPress} style={styles.iconBtn}>
+            <MaterialIcons
+              name="candlestick-chart"
+              size={moderateScale(18)}
+              color={COLORS.icon}
+            />
+          </TouchableOpacity>
+
+          <Divider />
+
+          <TouchableOpacity hitSlop={Hit} onPress={onFxPress}>
+            <Text style={styles.fxTxt}>FX</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity hitSlop={Hit} onPress={onGridPress} style={styles.iconBtn}>
+            <Ionicons name="grid-outline" size={moderateScale(18)} color={COLORS.icon} />
+          </TouchableOpacity>
+
+          <Divider />
+
+          <TouchableOpacity hitSlop={Hit} onPress={onUndo} style={styles.iconBtn}>
+            <Feather name="corner-up-left" size={moderateScale(18)} color={COLORS.icon} />
+          </TouchableOpacity>
+          <TouchableOpacity hitSlop={Hit} onPress={onRedo} style={styles.iconBtn}>
+            <Feather name="corner-up-right" size={moderateScale(18)} color={COLORS.icon} />
+          </TouchableOpacity>
+
+          <TouchableOpacity hitSlop={Hit} onPress={onPresetPress} style={styles.presetBtn}>
+            <Text style={styles.presetTxt}>{preset}</Text>
+            <Feather name="chevron-down" size={moderateScale(16)} color={COLORS.sub} />
+          </TouchableOpacity>
+
+          <Divider />
+
+          <TouchableOpacity hitSlop={Hit} onPress={onSettings} style={styles.iconBtn}>
+            <Feather name="settings" size={moderateScale(18)} color={COLORS.icon} />
+          </TouchableOpacity>
+          <TouchableOpacity hitSlop={Hit} onPress={captureAndSave} style={styles.iconBtn}>
+            <Feather name="camera" size={moderateScale(18)} color={COLORS.icon} />
+          </TouchableOpacity>
+
+        </View>
+        <View style={styles.leftTools}>
+          <Text style={styles.title}>{activeTab}</Text>
+          <Text style={styles.price}>
+            {Number(price ?? 0).toFixed(2)}{" "}
+            <Text style={[styles.delta, { color: changeClr }]}>
+              {change >= 0 ? "▲" : "▼"} {Math.abs(Number(change ?? 0)).toFixed(1)}
+            </Text>
+          </Text>
         </View>
 
-        {/* Chart */}
         <View style={styles.chartWrap}>
           <CandlestickChart.Provider data={visibleData}>
-            <GestureDetector gesture={gestures}>
+            <GestureDetector gesture={Gesture.Simultaneous(pan, pinch, doubleTap)}>
               <Animated.View onLayout={onChartLayout}>
                 <View style={styles.chartRow}>
                   <View style={styles.chartCol}>
@@ -212,15 +355,18 @@ export default function SnapTrade() {
                     </CandlestickChart>
                   </View>
 
-                  <View style={styles.axisCol}>
-                    <ScrollView scrollEnabled={false} contentContainerStyle={styles.axisScroll}>
-                      {mm.ticks.map((v) => (
-                        <Text key={v} style={styles.axisLabel}>
-                          {v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </Text>
-                      ))}
-                    </ScrollView>
-                  </View>
+                  {/* Axis column with vertical-drag zoom */}
+                  <GestureDetector gesture={axisZoom}>
+                    <View style={styles.axisCol}>
+                      <ScrollView scrollEnabled={false} contentContainerStyle={styles.axisScroll}>
+                        {mm.ticks.map((v) => (
+                          <Text key={v} style={styles.axisLabel}>
+                            {v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </Text>
+                        ))}
+                      </ScrollView>
+                    </View>
+                  </GestureDetector>
                 </View>
               </Animated.View>
             </GestureDetector>
@@ -242,7 +388,6 @@ export default function SnapTrade() {
           </CandlestickChart.Provider>
         </View>
 
-        {/* Meta */}
         <View style={styles.bottomMeta}>
           <TouchableOpacity style={styles.metaLeft}>
             <Text style={styles.metaLabel}>Date Range</Text>
@@ -252,65 +397,91 @@ export default function SnapTrade() {
           <Text style={styles.metaRight}>% log <Text style={{ color: COLORS.sub }}>AUTO</Text></Text>
         </View>
 
-        {/* Tabs */}
-        <View style={styles.tabsRow}>
-          {tabs.map((t) => {
-            const active = t === activeTab;
-            return (
+        <View style={styles.actionsRow}>
+          <View style={styles.tabsRow}>
+            {tabs.map((t) => {
+              const active = t === activeTab;
+              return (
+                <TouchableOpacity
+                  key={t}
+                  style={[styles.tabBtn, active && styles.tabBtnActive]}
+                  onPress={() => onTab(t)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.tabTxt, active && styles.tabTxtActive]}>{t}</Text>
+                </TouchableOpacity>
+              );
+            })}
+
+            <View style={styles.tabBtn}>
               <TouchableOpacity
-                key={t}
-                style={[styles.tabBtn, active && styles.tabBtnActive]}
-                onPress={() => onTab(t)}
+                onPress={() => Haptics.trigger("impactMedium")}
                 activeOpacity={0.8}
+                style={styles.fabTab}
               >
-                <Text style={[styles.tabTxt, active && styles.tabTxtActive]}>{t}</Text>
+                <Feather name="plus" size={moderateScale(18)} color="#fff" />
               </TouchableOpacity>
-            );
-          })}
+            </View>
+          </View>
         </View>
 
-        {/* FAB */}
-        <TouchableOpacity style={styles.fab} onPress={() => Haptics.trigger("impactMedium")}>
-          <Feather name="plus" size={moderateScale(22)} color="#fff" />
-        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
 }
 
-function Chip({ text }) {
-  return (
-    <View style={styles.chip}>
-      <Text style={styles.chipTxt}>{text}</Text>
-    </View>
-  );
-}
 
-/** STYLES */
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bg },
   root: { flex: 1, paddingHorizontal: scale(10), paddingTop: verticalScale(80) },
 
-  toolbar: {
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    marginBottom: verticalScale(6),
+  wrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    backgroundColor: COLORS.bg,
+    marginBottom: 20
   },
-  leftTools: { flexDirection: "column" },
-  rightTools: { flexDirection: "row", alignItems: "center" },
-
+  timeTxt: {
+    fontSize: moderateScale(13),
+    color: COLORS.text,
+    fontWeight: "600",
+  },
+  divider: {
+    width: scale(2),
+    height: verticalScale(20),
+    backgroundColor: COLORS.brand,
+    borderRadius: 2,
+    marginHorizontal: scale(8),
+  },
+  iconBtn: { marginHorizontal: scale(3) },
+  fxTxt: {
+    fontSize: moderateScale(14),
+    fontWeight: "700",
+    color: COLORS.text,
+    marginRight: scale(8),
+  },
+  presetBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginLeft: scale(8),
+    marginRight: scale(6),
+    paddingHorizontal: scale(6),
+    paddingVertical: verticalScale(2),
+    borderRadius: 8,
+  },
+  presetTxt: {
+    fontSize: moderateScale(13),
+    color: COLORS.text,
+    marginRight: scale(4),
+    fontWeight: "600",
+  },
   title: { fontSize: moderateScale(14), fontWeight: "700", color: COLORS.text },
   price: { marginTop: verticalScale(2), fontSize: moderateScale(12), color: COLORS.text },
   delta: { fontWeight: "600" },
 
-  icon: { marginLeft: scale(10) },
-  fx: { marginLeft: scale(10), fontWeight: "700", color: COLORS.text },
 
-  chip: {
-    paddingHorizontal: scale(8), paddingVertical: verticalScale(4),
-    backgroundColor: COLORS.chipBg, borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLORS.brand, borderRadius: moderateScale(8), marginRight: scale(8),
-  },
-  chipTxt: { color: COLORS.text, fontSize: moderateScale(11), fontWeight: "600" },
+
 
   chartWrap: { overflow: "hidden", marginTop: verticalScale(6) },
   chartRow: { flexDirection: "row", alignItems: "stretch", flexWrap: "nowrap" },
@@ -321,6 +492,7 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(6),
     justifyContent: "space-between",
     alignItems: "flex-end",
+    backgroundColor: "#FFFFFF",
   },
 
   axisScroll: {
@@ -352,27 +524,47 @@ const styles = StyleSheet.create({
   metaCenter: { color: COLORS.sub, fontSize: moderateScale(11) },
   metaRight: { color: COLORS.text, fontSize: moderateScale(11), fontWeight: "600" },
 
-  tabsRow: {
-    flexDirection: "row", alignItems: "center",
-    marginTop: verticalScale(12), borderRadius: moderateScale(8),
-    backgroundColor: COLORS.chipBg, borderWidth: 1, borderColor: COLORS.cardBorder,
-    paddingVertical: verticalScale(4), paddingHorizontal: scale(6),
-    justifyContent: "space-between",
+  actionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: verticalScale(12),
   },
-  tabBtn: {
-    flex: 1, marginHorizontal: scale(4),
-    paddingVertical: verticalScale(8),
-    borderRadius: moderateScale(10), alignItems: "center",
-  },
-  tabBtnActive: { backgroundColor: "#fff", borderWidth: 1, borderColor: COLORS.brand },
-  tabTxt: { fontSize: moderateScale(12), color: COLORS.text, fontWeight: "600" },
-  tabTxtActive: { color: COLORS.text },
 
-  fab: {
-    position: "absolute", right: scale(10), bottom: verticalScale(14),
-    width: scale(40), height: scale(40), borderRadius: moderateScale(20),
-    alignItems: "center", justifyContent: "center", backgroundColor: COLORS.brand,
-    shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 }, elevation: 5,
+  tabsRow: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+
   },
+
+  tabBtn: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: verticalScale(8),
+    marginHorizontal: scale(4),
+    borderRadius: moderateScale(10),
+  },
+
+  tabBtnActive: {
+    backgroundColor: "#FDAF17",
+  },
+
+  tabTxt: {
+    fontSize: moderateScale(12),
+    color: COLORS.text,
+    fontWeight: "600",
+  },
+  tabTxtActive: { color: "#fff" },
+
+  fabTab: {
+    width: scale(36),
+    height: scale(36),
+    borderRadius: moderateScale(18),
+    backgroundColor: COLORS.brand,
+    alignItems: "center",
+    justifyContent: "center",
+
+  },
+
 });

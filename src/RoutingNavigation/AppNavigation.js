@@ -25,6 +25,10 @@ import IndecasConstituents from '../ComponentScreens/ScreensComponent/MarketEven
 import TopGainersLosers1 from '../ComponentScreens/ScreensComponent/MarketEventsSubScreens/MarketsIndicatesSubComponents/GainersLosersComponent/TopGainersLosers1'
 import LivePulse from '../ComponentScreens/ScreensComponent/MarketEventsSubScreens/MarketsIndicatesSubComponents/LivePulse'
 import SnapTrade from '../ComponentScreens/ScreensComponent/MarketEventsSubScreens/MarketsIndicatesSubComponents/SnapTrade'
+import SearcScreen2 from '../ComponentScreens/ScreensComponent/SearchScreen2'
+import StockDetails from '../ComponentScreens/ScreensComponent/StockDetails'
+import GrievanceRedressal from '../RoutingNavigation/MenuDrawerComponents/AllMenuComponentScreens/GrievanceRedressalComponent/GrievanceRedressal'
+import Chatbot from '../RoutingNavigation/MenuDrawerComponents/AllMenuComponentScreens/ChatbotComponent/Chatbot'
 const Stack = createNativeStackNavigator();
 export const navRef = createNavigationContainerRef();
 
@@ -152,6 +156,26 @@ export default function App() {
           <Stack.Screen
             name="SnapTrade"
             component={SnapTrade}
+            options={{ headerShown: false }}
+          />
+           <Stack.Screen
+            name="SearcScreen2"
+            component={SearcScreen2}
+            options={{ headerShown: false }}
+          />
+           <Stack.Screen
+            name="StockDetails"
+            component={StockDetails}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="GrievanceRedressal"
+            component={GrievanceRedressal}
+            options={{ headerShown: false }}
+          />
+            <Stack.Screen
+            name="Chatbot"
+            component={Chatbot}
             options={{ headerShown: false }}
           />
         </Stack.Navigator>

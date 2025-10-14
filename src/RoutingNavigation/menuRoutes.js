@@ -9,7 +9,9 @@ export const ROUTES = {
   terms: "TermsCondition",
   about: "AbouteUs",
   contact: "ContactCardScreen",
-  delete: null, 
+  grievance: "GrievanceRedressal",
+  chatbot: "Chatbot",
+  delete: null,
 };
 
 

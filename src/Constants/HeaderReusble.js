@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
     position: 'relative',
-    marginTop: verticalScale(30),
+    // marginTop: verticalScale(30),
   },
   menuBtn: {
     position: 'absolute',

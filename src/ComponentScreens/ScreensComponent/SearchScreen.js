@@ -14,6 +14,8 @@ import Ionicons from "react-native-vector-icons/Ionicons";
 import Illustration from "../../AssetsComponent/Frame (2).png";
 import Tesla from '../../AssetsComponent/81786d71a00a49ee1532a32bf40c630c29505048.png'
 import GradientWrapper from "../../Constants/GradientWrapper";
+import { useNavigation } from "@react-navigation/native";
+
 const COLORS = {
     brand: "#FDAF17",
     text: "#0F1115",
@@ -29,22 +31,39 @@ const COLORS = {
 const TAGS = Array.from({ length: 12 }).map((_, i) => `STOCKNAME`);
 
 export default function SearchStocksScreen() {
-    const [query, setQuery] = useState("Wipro");
+    const [query, setQuery] = useState("");
+    const navigation = useNavigation();
 
+    const goToSearchScreen = () => {
+        navigation.navigate("SearcScreen2", { prefill: query });
+    };
 
 
     return (
         <GradientWrapper>
-            <SafeAreaView style={{ flex: 1,}}>
+            <SafeAreaView style={{ flex: 1, }}>
                 <ScrollView contentContainerStyle={styles.container}>
                     <View style={styles.searchRow}>
-                        <Pressable style={styles.backBtn}>
+                        <Pressable
+                            style={styles.backBtn}
+                            onPress={() => navigation.goBack()}
+                        >
                             <Ionicons name="close" size={moderateScale(25)} color="#000" />
                         </Pressable>
 
-                        <View style={styles.searchInputWrap}>
+                        <Pressable
+                            style={styles.searchInputWrap}
+                            onPress={goToSearchScreen}
+                            android_ripple={{ color: "#f2f2f2" }}
+                            accessibilityRole="button"
+                            accessibilityLabel="Search stocks"
+                        >
                             <View style={styles.searchIconWrap}>
-                                <Ionicons name="search" size={moderateScale(25)} color="#fff" />
+                                <Ionicons
+                                    name="search"
+                                    size={moderateScale(25)}
+                                    color="#fff"
+                                />
                             </View>
                             <TextInput
                                 value={query}
@@ -52,9 +71,10 @@ export default function SearchStocksScreen() {
                                 placeholder="Search stocks"
                                 placeholderTextColor="#999"
                                 style={styles.searchInput}
+                                editable={false}           
+                                pointerEvents="none"       
                             />
-                        </View>
-
+                        </Pressable>
                     </View>
 
                     <Text style={styles.h2}>Recently Searched</Text>
@@ -205,11 +225,11 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         flexWrap: "wrap",
         justifyContent: "space-between",
-        rowGap: scale(8),
+        rowGap: scale(4),
     },
     tag: {
-        width: "24%",
-        paddingHorizontal: scale(10),
+        width: "22%",
+        paddingHorizontal: scale(5),
         paddingVertical: verticalScale(6),
         backgroundColor: "#FFE9BF",
         borderRadius: moderateScale(6),
