@@ -7,48 +7,14 @@ import ResearchList from './Research&ReportComponent/ResearchList';
 import ReportsList from './Research&ReportComponent/ReportsList';
 import Feather from 'react-native-vector-icons/Feather';
 import Header from '../../Constants/HeaderReusble'
-import GradientWrapper from '../../Constants/GradientWrapper';
+// import GradientWrapper from '../../Constants/GradientWrapper';
 
 const RecommendationsScreen = () => {
     const [selectedTab, setSelectedTab] = useState('research');
     const navigation = useNavigation();
 
     const reports = [];
-    const recommendations = [
-        {
-            id: 1,
-            title: 'Pride Trading',
-            date: '5 September 2025 - 3:23 PM',
-            buyPrice: '227.0',
-            targetPrice: '250.0',
-            stopLoss: '220.0',
-            description: 'Close All Intraday Positions',
-            subDescription: 'Kindly close all remaining positions before market Closes',
-            website: 'Pudecons.com'
-        },
-        {
-            id: 2,
-            title: 'Pride Trading',
-            date: '5 September 2025 - 3:23 PM',
-            buyPrice: '227.0',
-            targetPrice: '250.0',
-            stopLoss: '220.0',
-            description: 'Close All Intraday Positions',
-            subDescription: 'Kindly close all remaining positions before market Closes',
-            website: 'Pudecons.com'
-        },
-        {
-            id: 3,
-            title: 'Pride Trading',
-            date: '5 September 2025 - 3:23 PM',
-            buyPrice: '227.0',
-            targetPrice: '250.0',
-            stopLoss: '220.0',
-            description: 'Close All Intraday Positions',
-            subDescription: 'Kindly close all remaining positions before market Closes',
-            website: 'Pudecons.com'
-        }
-    ];
+    const recommendations = [];
     const renderTabs = () => (
         <View style={styles.container1}>
             <TouchableOpacity
@@ -70,7 +36,7 @@ const RecommendationsScreen = () => {
     );
 
     return (
-        <GradientWrapper>
+        <>
 
             <SafeAreaView style={styles.container}>
                 <Header />
@@ -79,7 +45,7 @@ const RecommendationsScreen = () => {
                 {selectedTab === 'research' && <ResearchList data={recommendations} />}
                 {selectedTab === 'reports' && <ReportsList data={reports} />}
             </SafeAreaView>
-        </GradientWrapper>
+        </>
     );
 };
 const styles = StyleSheet.create({

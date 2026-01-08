@@ -6,7 +6,7 @@ const ToastCtx = createContext({ showToast: () => { }, hideToast: () => { } });
 export function ToastProvider({ children }) {
     const [visible, setVisible] = useState(false);
     const [opts, setOpts] = useState({ type: "info", title: "", message: "", duration: 3000 });
-    const translateY = useRef(new Animated.Value(-120)).current; 
+    const translateY = useRef(new Animated.Value(-120)).current;
     const opacity = useRef(new Animated.Value(0)).current;
     const timerRef = useRef(null);
 

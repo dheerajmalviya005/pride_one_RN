@@ -47,9 +47,9 @@ const PanCardKYC1 = () => {
 
                             <View style={styles.step}>
                                 <View style={styles.circle}>
-                                    <Text style={styles.circleText}>2</Text>
+                                    <Text style={styles.circleText} ellipsizeMode="tail" >2</Text>
                                 </View>
-                                <Text style={styles.stepLabel}>Personal Details</Text>
+                                <Text style={styles.stepLabel}> Details</Text>
                             </View>
 
                             <View style={styles.line} />

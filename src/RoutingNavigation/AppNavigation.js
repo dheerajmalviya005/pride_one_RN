@@ -29,6 +29,13 @@ import SearcScreen2 from '../ComponentScreens/ScreensComponent/SearchScreen2'
 import StockDetails from '../ComponentScreens/ScreensComponent/StockDetails'
 import GrievanceRedressal from '../RoutingNavigation/MenuDrawerComponents/AllMenuComponentScreens/GrievanceRedressalComponent/GrievanceRedressal'
 import Chatbot from '../RoutingNavigation/MenuDrawerComponents/AllMenuComponentScreens/ChatbotComponent/Chatbot'
+
+
+import Complaintboard from '../RoutingNavigation/MenuDrawerComponents/AllMenuComponentScreens/Complaint-board/Complaint-board';
+import Career from '../RoutingNavigation/MenuDrawerComponents/AllMenuComponentScreens/Career/Career';
+import RefundPolicy from '../RoutingNavigation/MenuDrawerComponents/AllMenuComponentScreens/RefundPolicy/RefundPolicy';
+import Disclosure from "../RoutingNavigation/MenuDrawerComponents/AllMenuComponentScreens/Disclosure/Disclosure";
+import Disclaimer from "../RoutingNavigation/MenuDrawerComponents/AllMenuComponentScreens/DisclaimerScreen/DisclaimerScreen";
 const Stack = createNativeStackNavigator();
 export const navRef = createNavigationContainerRef();
 
@@ -158,12 +165,12 @@ export default function App() {
             component={SnapTrade}
             options={{ headerShown: false }}
           />
-           <Stack.Screen
+          <Stack.Screen
             name="SearcScreen2"
             component={SearcScreen2}
             options={{ headerShown: false }}
           />
-           <Stack.Screen
+          <Stack.Screen
             name="StockDetails"
             component={StockDetails}
             options={{ headerShown: false }}
@@ -173,9 +180,34 @@ export default function App() {
             component={GrievanceRedressal}
             options={{ headerShown: false }}
           />
-            <Stack.Screen
+          <Stack.Screen
             name="Chatbot"
             component={Chatbot}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="Complaintboard"
+            component={Complaintboard}
+            options={{ headerShown: false }}
+          />
+           <Stack.Screen
+            name="Career"
+            component={Career}
+            options={{ headerShown: false }}
+          />
+           <Stack.Screen
+            name="RefundPolicy"
+            component={RefundPolicy}
+            options={{ headerShown: false }}
+          />
+           <Stack.Screen
+            name="Disclosure"
+            component={Disclosure}
+            options={{ headerShown: false }}
+          />
+           <Stack.Screen
+            name="Disclaimer"
+            component={Disclaimer}
             options={{ headerShown: false }}
           />
         </Stack.Navigator>

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useMemo, useRef, useState } from "react";
 import { Animated, Dimensions, PanResponder, Pressable, StyleSheet, View, Text } from "react-native";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
-import { MENU_ITEMS } from "./menuConfig";
+import { MENU_ITEMS, MORE_CHILD_KEYS } from "./menuConfig";
 import Entypo from 'react-native-vector-icons/Entypo';
 import ConfirmDeleteModal from '../../ComponentScreens/ModelsComponents/ConfirmDeleteModal'
 import { ROUTES } from '../menuRoutes'
@@ -28,16 +28,17 @@ export const MenuProvider = ({ children }) => {
     const [showDelete, setShowDelete] = useState(false);
     const tx = useRef(new Animated.Value(-MENU_W)).current;
     const [visible, setVisible] = useState(false);
-
+    const [showMore, setShowMore] = useState(false);
     const open = () => {
         setVisible(true);
         Animated.spring(tx, { toValue: 0, useNativeDriver: true, bounciness: 6, speed: 12 }).start();
     };
     const close = () => {
+        setShowMore(false);
         Animated.spring(tx, { toValue: -MENU_W, useNativeDriver: true, bounciness: 0, speed: 20 })
             .start(() => setVisible(false));
     };
-    const toggle = () => (visible ? close() : open());
+    const toggle = () => (visible ? close() : open());  
     const activate = (k) => setActiveKey(k);
 
     const pan = useRef(
@@ -95,37 +96,124 @@ export const MenuProvider = ({ children }) => {
                 </View>
 
                 <View style={styles.listWrap}>
-                    {(items || []).slice(0, Math.max(0, (items || []).length - 1)).map((it) => {
-                        const Active = activeKey === it.key;
-                        const IconComp = it.Icon;
-                        return (
-                            <Pressable
-                                key={it.key}
-                                onPress={() => {
-                                    setActiveKey(it.key);
-                                    close();
-                                    if (it.key === "delete") {
-                                        setTimeout(() => setShowDelete(true), 120);
-                                        return;
-                                    }
-                                    const screen = ROUTES[it.key];
-                                    if (screen) {
-                                        onItemPress.current && onItemPress.current(it);
-                                    }
-                                }}
+                    {(items || [])
+                        .slice(0, Math.max(0, (items || []).length - 1))
+                        .map((it) => {
+                            if (MORE_CHILD_KEYS.includes(it.key)) return null;
 
-                                style={[styles.row, Active && styles.rowActive]}
-                            >
-                                <View style={[styles.iconWrap, Active && styles.iconActive]}>
-                                    <IconComp color={Active ? COLORS.text : COLORS.icon} />
-                                </View>
-                                <Text style={[styles.label, Active && styles.labelActive]} numberOfLines={1}>
-                                    {it.label}
-                                </Text>
-                            </Pressable>
-                        );
-                    })}
+                            if (it.key === "more") {
+                                const IconComp = it.Icon;
+                                const childItems = (items || []).filter((c) =>
+                                    MORE_CHILD_KEYS.includes(c.key)
+                                );
 
+                                return (
+                                    <React.Fragment key="more">
+                                        <Pressable
+                                            onPress={() => setShowMore((prev) => !prev)}
+                                            style={[styles.row, showMore && styles.rowActive]}
+                                        >
+                                            <View style={[styles.iconWrap, showMore && styles.iconActive]}>
+                                                <IconComp color={showMore ? COLORS.text : COLORS.icon} />
+                                            </View>
+                                            <Text
+                                                style={[styles.label, showMore && styles.labelActive]}
+                                                numberOfLines={1}
+                                            >
+                                                {it.label}
+                                            </Text>
+                                            <Entypo
+                                                name={showMore ? "chevron-up" : "chevron-down"}
+                                                size={18}
+                                                color={COLORS.icon}
+                                            />
+                                        </Pressable>
+
+                                        {showMore && (
+                                            <View style={styles.moreGroup}>
+                                                {childItems.map((child) => {
+                                                    const ChildIcon = child.Icon;
+                                                    const isActive = activeKey === child.key;
+                                                    return (
+                                                        <Pressable
+                                                            key={child.key}
+                                                            onPress={() => {
+                                                                setActiveKey(child.key);
+                                                                close();
+                                                                const screen = ROUTES[child.key];
+                                                                if (screen) {
+                                                                    onItemPress.current && onItemPress.current(child);
+                                                                }
+                                                            }}
+                                                            style={[
+                                                                styles.row,
+                                                                styles.moreRow,
+                                                                isActive && styles.rowActive,
+                                                            ]}
+                                                        >
+                                                            <View
+                                                                style={[
+                                                                    styles.iconWrap,
+                                                                    styles.moreIconWrap,
+                                                                    isActive && styles.iconActive,
+                                                                ]}
+                                                            >
+                                                                <ChildIcon
+                                                                    color={isActive ? COLORS.text : COLORS.icon}
+                                                                    size={18}
+                                                                />
+                                                            </View>
+                                                            <Text
+                                                                style={[
+                                                                    styles.label,
+                                                                    styles.moreLabel,
+                                                                    isActive && styles.labelActive,
+                                                                ]}
+                                                                numberOfLines={1}
+                                                            >
+                                                                {child.label}
+                                                            </Text>
+                                                        </Pressable>
+                                                    );
+                                                })}
+                                            </View>
+                                        )}
+                                    </React.Fragment>
+                                );
+                            }
+
+                            const Active = activeKey === it.key;
+                            const IconComp = it.Icon;
+
+                            return (
+                                <Pressable
+                                    key={it.key}
+                                    onPress={() => {
+                                        setActiveKey(it.key);
+                                        close();
+                                        if (it.key === "delete") {
+                                            setTimeout(() => setShowDelete(true), 120);
+                                            return;
+                                        }
+                                        const screen = ROUTES[it.key];
+                                        if (screen) {
+                                            onItemPress.current && onItemPress.current(it);
+                                        }
+                                    }}
+                                    style={[styles.row, Active && styles.rowActive]}
+                                >
+                                    <View style={[styles.iconWrap, Active && styles.iconActive]}>
+                                        <IconComp color={Active ? COLORS.text : COLORS.icon} />
+                                    </View>
+                                    <Text
+                                        style={[styles.label, Active && styles.labelActive]}
+                                        numberOfLines={1}
+                                    >
+                                        {it.label}
+                                    </Text>
+                                </Pressable>
+                            );
+                        })}
                     {lastItem && (
                         <Pressable
                             onPress={() => {
@@ -138,7 +226,9 @@ export const MenuProvider = ({ children }) => {
                             <View style={styles.iconWrap}>
                                 {LastIcon && <LastIcon color={COLORS.danger} />}
                             </View>
-                            <Text style={[styles.label, { color: COLORS.danger, fontWeight: "700" }]}>
+                            <Text
+                                style={[styles.label, { color: COLORS.danger, fontWeight: "700" }]}
+                            >
                                 {lastItem.label}
                             </Text>
                         </Pressable>
@@ -178,7 +268,9 @@ export const useMenu = () => {
 const styles = StyleSheet.create({
     sheet: {
         position: "absolute",
-        left: 0, top: 0, bottom: 0,
+        left: 0,
+        top: 0,
+        bottom: 0,
         backgroundColor: COLORS.white,
         elevation: 20,
         shadowColor: "#000",
@@ -187,49 +279,112 @@ const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 6 },
         borderRightWidth: StyleSheet.hairlineWidth,
         borderRightColor: COLORS.divider,
-        borderTopRightRadius: 10
+        borderTopRightRadius: 10,
     },
+
     header: {
         backgroundColor: COLORS.brand,
         flexDirection: "row",
         alignItems: "center",
         borderTopRightRadius: 10,
-        gap: 10,
+        gap: 8, // thoda sa kam gap
+        paddingHorizontal: scale(10),
+        paddingVertical: verticalScale(6),
     },
-    avatar: {
-        width: scale(39), height: scale(39), borderRadius: scale(20),
-        backgroundColor: COLORS.white, alignItems: "center", justifyContent: "center",
+    moreGroup: {
+        marginLeft: scale(18),
+        marginTop: verticalScale(2),
     },
-    avatarText: { fontSize: moderateScale(14), fontWeight: "700", color: COLORS.brandDark },
-    menuTitle: { flex: 1, fontSize: moderateScale(24), fontWeight: "800", color: COLORS.white },
+    moreRow: {
+        paddingVertical: verticalScale(4),
+    },
+    moreIconWrap: {
+        width: scale(20),
+        height: scale(20),
+        marginRight: scale(6),
+    },
+    moreLabel: {
+        fontSize: moderateScale(14),
+    },
 
-    listWrap: { paddingVertical: verticalScale(10), paddingHorizontal: scale(8), flex: 1 },
+    avatar: {
+        width: scale(34),
+        height: scale(34),
+        borderRadius: scale(17),
+        backgroundColor: COLORS.white,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    avatarText: {
+        fontSize: moderateScale(12),
+        fontWeight: "700",
+        color: COLORS.brandDark,
+    },
+
+    menuTitle: {
+        flex: 1,
+        fontSize: moderateScale(20), // pehle 24
+        fontWeight: "800",
+        color: COLORS.white,
+    },
+
+    listWrap: {
+        paddingVertical: verticalScale(4), // pehle 10
+        paddingHorizontal: scale(6),
+        flex: 1,
+    },
+
     row: {
-        flexDirection: "row", alignItems: "center",
-        paddingVertical: verticalScale(10), paddingHorizontal: scale(10),
+        flexDirection: "row",
+        alignItems: "center",
+        paddingVertical: verticalScale(6), // pehle 10 – items ke beech ka gap kam
+        paddingHorizontal: scale(8),
         borderRadius: moderateScale(10),
     },
     rowActive: { backgroundColor: COLORS.highlight },
+
     iconWrap: {
-        width: scale(28), height: scale(28), borderRadius: scale(6),
-        alignItems: "center", justifyContent: "center", marginRight: scale(10),
+        width: scale(24),
+        height: scale(24),
+        borderRadius: scale(6),
+        alignItems: "center",
+        justifyContent: "center",
+        marginRight: scale(8),
     },
     iconActive: { backgroundColor: COLORS.white },
-    label: { flex: 1, fontSize: moderateScale(18), color: COLORS.text, fontWeight: "500" },
+
+    label: {
+        flex: 1,
+        fontSize: moderateScale(15), // pehle 18 – font chhota
+        color: COLORS.text,
+        fontWeight: "500",
+    },
     labelActive: { color: COLORS.text },
 
     footer: {
-        borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COLORS.divider,
-        paddingHorizontal: scale(12), paddingVertical: verticalScale(10), alignItems: 'center',
-        justifyContent: 'center',
-    },
-    logoutBtn: { flexDirection: "row", alignItems: "center" },
-    logoutText: { fontSize: moderateScale(25), color: COLORS.text, fontWeight: "700" },
-    headerRightBtn: {
-        padding: scale(8),
-        borderRadius: scale(16),
-        alignItems: 'center',
-        justifyContent: 'center',
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: COLORS.divider,
+        paddingHorizontal: scale(10),
+        paddingVertical: verticalScale(6), // kam spacing
+        alignItems: "center",
+        justifyContent: "center",
     },
 
+    logoutBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+    },
+    logoutText: {
+        fontSize: moderateScale(18), // pehle 25
+        color: COLORS.text,
+        fontWeight: "700",
+    },
+
+    headerRightBtn: {
+        padding: scale(4),
+        borderRadius: scale(16),
+        alignItems: "center",
+        justifyContent: "center",
+    },
 });
+

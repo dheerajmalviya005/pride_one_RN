@@ -4,23 +4,26 @@ import { scale, verticalScale, moderateScale } from 'react-native-size-matters';
 import { useMenu } from '../RoutingNavigation/MenuDrawerComponents/MenuController';
 import { IconMenu } from '../RoutingNavigation/MenuDrawerComponents/MenuIcons'
 
-const ScreenHeader = ({ title = 'Home' }) => {
+const ScreenHeader = ({ title = 'Home', menuKey }) => {
   const { open, activate } = useMenu();
 
   useEffect(() => {
-    activate('ipo');
-  }, []);
+    if (menuKey) {
+      activate(menuKey);
+    }
+  }, [menuKey]);
 
   return (
     <View style={styles.header}>
       <Pressable onPress={open} style={styles.menuBtn}>
-        <IconMenu size={moderateScale(42)} color="#333" /> 
+        <IconMenu size={moderateScale(42)} color="#333" />
       </Pressable>
 
       <Text style={styles.headerTitle}>{title}</Text>
     </View>
   );
 };
+
 
 const styles = StyleSheet.create({
   header: {
@@ -32,7 +35,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
     position: 'relative',
-    // marginTop: verticalScale(30),
+    marginTop: verticalScale(30),
   },
   menuBtn: {
     position: 'absolute',

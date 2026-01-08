@@ -15,7 +15,7 @@ export default Colors;
 const themes = {
     "yello":{
         "header":{
-            bg:"",
+            bg:"",    
             textcolor:"",
             menuIconsColor:""
         },
@@ -72,4 +72,3 @@ const themes = {
 const colorMode = "yello"
 
 const themeColor = themes[colorMode]
-//background: linear-gradient(180deg, #FFEDED 0%, #DFFDFF 0.01%, #EDFFF3 98.44%);

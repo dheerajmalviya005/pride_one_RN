@@ -11,7 +11,12 @@ export const ROUTES = {
   contact: "ContactCardScreen",
   grievance: "GrievanceRedressal",
   chatbot: "Chatbot",
-  delete: null,
+  complaint_board: "Complaintboard",
+  career: "Career",
+  refund_policy:"RefundPolicy",
+  disclosure: "Disclosure",
+  disclaimer: "Disclaimer",
+  delete: null,    
 };
 
 

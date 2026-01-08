@@ -16,7 +16,7 @@ const SplashScreen = ({ navigation }) => {
   }, [navigation]);
   return (
     <LinearGradient
-      colors={['#FFEDED', '#FFFFFF']}
+      colors={['#0000', '#0000']}
       locations={[0, 0.3]}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
